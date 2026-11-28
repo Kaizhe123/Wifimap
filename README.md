@@ -1,4 +1,4 @@
-# Signal Map
+# WiFiMap
 
 Native Android app for collecting GPS-tagged WiFi and mobile-network signal measurements.
 
@@ -8,6 +8,7 @@ Native Android app for collecting GPS-tagged WiFi and mobile-network signal meas
 ## Current features
 
 - Start/stop a walking survey. While active and the app remains open, it captures a point at the selected 3, 5, or 10 second interval (default 5 seconds).
+- Custom Android launcher icon: white Wi-Fi symbol on a solid black background.
 - In-app settings for English or Simplified Chinese, White/Black/Ocean appearance themes, and survey sampling interval. Preferences are saved locally on the phone.
 - Top-down relative signal plot of saved GPS samples, with green/yellow/orange/red strength dots.
 - GPS coordinates and reported location accuracy.
