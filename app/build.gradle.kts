@@ -12,6 +12,8 @@ android {
         targetSdk = 35
         versionCode = 3
         versionName = "0.3.0"
+        val buildNumber = System.getenv("SIGNAL_MAP_BUILD_NUMBER") ?: "0"
+        buildConfigField("long", "BUILD_RUN_NUMBER", "${buildNumber}L")
     }
     buildFeatures {
         compose = true
