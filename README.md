@@ -10,13 +10,13 @@ Native Android app for collecting GPS-tagged WiFi and mobile-network signal meas
 - Start/stop a walking survey. While active and the app remains open, it captures a point at the selected 3, 5, or 10 second interval (default 5 seconds).
 - Custom Android launcher icon: white Wi-Fi symbol on a solid black background.
 - In-app settings for English or Simplified Chinese, White/Black/Ocean appearance themes, and survey sampling interval. Preferences are saved locally on the phone.
-- Top-down relative signal plot of saved GPS samples, with green/yellow/orange/red strength dots.
+- Route-based GPS signal heatmap: connects recorded walking samples into a path and blends translucent green/yellow/orange/red signal-strength zones around each reading. The route is scaled to preserve approximate real-world proportions; no floor plan is required.
 - GPS coordinates and reported location accuracy.
 - Connected WiFi RSSI (dBm) and link speed. The app does not save WiFi name, BSSID, or password, and does not scan nearby access points.
 - Optional cellular signal reading (dBm) and radio technology label on Android 10 and newer.
 - Survey points saved in a local SQLite database on the phone. No account or backend is used for survey data.
 
-The plot is a relative top-down path view, not a street/building map or floor plan. It does not use the camera, upload a floor plan, or need a maps API key. It shows points for which a WiFi or cellular signal reading is available. Signal colour thresholds are approximate and are intended for comparing readings within a survey, not as a universal coverage guarantee.
+The map is a relative GPS walking-route view, not a street/building map. It draws the recorded path and a soft heatmap around samples with a WiFi or cellular signal reading. No floor plan, camera, map imagery, or maps API key is required. Signal colour thresholds are approximate and are intended for comparing readings within a survey, not as a universal coverage guarantee.
 
 **Privacy:** the app does not collect or save an IP address, WiFi name, BSSID, or password. GPS and signal samples are saved locally on the device and are not uploaded. Location sampling runs only while the user has started a survey and the app is open; stop the survey to end sampling.
 
@@ -49,7 +49,7 @@ Run `gradle assembleDebug` from the repository root, or open the project in Andr
 
 ## Status
 
-Implemented: local GPS/signal capture, optional cellular reading, configurable walking survey sampling, relative top-down signal plot, English/Simplified Chinese settings, selectable appearance themes, local SQLite history, and GitHub Actions debug APK builds.
+Implemented: local GPS/signal capture, optional cellular reading, configurable walking survey sampling, route-based GPS signal heatmap, English/Simplified Chinese settings, selectable appearance themes, local SQLite history, and GitHub Actions debug APK builds.
 
 Still to build: a real street/building basemap, interpolated heatmap surfaces, CSV export, and further device testing.
 
