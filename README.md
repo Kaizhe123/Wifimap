@@ -7,7 +7,8 @@ Native Android app for collecting GPS-tagged WiFi and mobile-network signal meas
 
 ## Current features
 
-- Start/stop a walking survey. While active and the app remains open, it captures a point about every 5 seconds.
+- Start/stop a walking survey. While active and the app remains open, it captures a point at the selected 3, 5, or 10 second interval (default 5 seconds).
+- In-app settings for English or Simplified Chinese, White/Black/Ocean appearance themes, and survey sampling interval. Preferences are saved locally on the phone.
 - Top-down relative signal plot of saved GPS samples, with green/yellow/orange/red strength dots.
 - GPS coordinates and reported location accuracy.
 - Connected WiFi RSSI (dBm) and link speed. The app does not save WiFi name, BSSID, or password, and does not scan nearby access points.
@@ -47,7 +48,7 @@ Run `gradle assembleDebug` from the repository root, or open the project in Andr
 
 ## Status
 
-Implemented: local GPS/signal capture, optional cellular reading, walking survey sampling, relative top-down signal plot, local SQLite history, and GitHub Actions debug APK builds.
+Implemented: local GPS/signal capture, optional cellular reading, configurable walking survey sampling, relative top-down signal plot, English/Simplified Chinese settings, selectable appearance themes, local SQLite history, and GitHub Actions debug APK builds.
 
 Still to build: a real street/building basemap, interpolated heatmap surfaces, CSV export, and further device testing.
 
