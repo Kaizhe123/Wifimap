@@ -4,6 +4,10 @@ import android.Manifest
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -31,6 +35,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -44,6 +49,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
@@ -63,6 +70,27 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val context = LocalContext.current
+            var headingDegrees by remember { mutableStateOf<Float?>(null) }
+            DisposableEffect(context) {
+                val sensorManager = context.getSystemService(android.content.Context.SENSOR_SERVICE) as SensorManager
+                val rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+                val listener = object : SensorEventListener {
+                    private val rotationMatrix = FloatArray(9)
+                    private val orientation = FloatArray(3)
+                    override fun onSensorChanged(event: SensorEvent) {
+                        if (event.sensor.type == Sensor.TYPE_ROTATION_VECTOR) {
+                            SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
+                            SensorManager.getOrientation(rotationMatrix, orientation)
+                            headingDegrees = ((Math.toDegrees(orientation[0].toDouble()).toFloat() + 360f) % 360f)
+                        }
+                    }
+                    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+                }
+                if (rotationSensor != null) {
+                    sensorManager.registerListener(listener, rotationSensor, SensorManager.SENSOR_DELAY_UI)
+                }
+                onDispose { sensorManager.unregisterListener(listener) }
+            }
             val prefs = remember { context.getSharedPreferences("signal_map_settings", android.content.Context.MODE_PRIVATE) }
             var language by remember { mutableStateOf(prefs.getString("language", "en") ?: "en") }
             var appTheme by remember { mutableStateOf(prefs.getString("theme", "white") ?: "white") }
@@ -249,7 +277,11 @@ class MainActivity : ComponentActivity() {
                             ) {
                                 Text(if (chinese) "俯视信号图" else "Top-down signal map", style = MaterialTheme.typography.titleLarge)
                                 Text(if (chinese) "显示你的 GPS 行走路线，并用渐变颜色显示沿途信号强度。" else "Your GPS walking route with a soft signal-strength heatmap along the path.")
-                                SignalMapCanvas(samples = samples)
+                                SignalMapCanvas(samples = samples, headingDegrees = headingDegrees)
+                                Text(
+                                    headingDegrees?.let { "Phone direction · ${it.toInt()}°" } ?: "Phone direction unavailable · compass sensor not detected",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     LegendDot(Color(0xFF16A34A), if (chinese) "强" else "Strong")
                                     LegendDot(Color(0xFFEAB308), if (chinese) "中" else "Medium")
@@ -431,14 +463,14 @@ class MainActivity : ComponentActivity() {
 }
 
 @androidx.compose.runtime.Composable
-private fun SignalMapCanvas(samples: List<SignalSample>) {
+private fun SignalMapCanvas(samples: List<SignalSample>, headingDegrees: Float?) {
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
             .height(260.dp)
             .background(Color(0xFFF1F5F9))
     ) {
-        val points = samples.takeLast(300).mapNotNull { sample ->
+        val points = samples.takeLast(80).mapNotNull { sample ->
             val strength = sample.wifiRssiDbm ?: sample.cellularDbm ?: return@mapNotNull null
             Triple(sample, strength, signalColour(strength))
         }
@@ -510,10 +542,41 @@ private fun SignalMapCanvas(samples: List<SignalSample>) {
             )
         }
 
-        screenPoints.forEachIndexed { index, (center, _, colour) ->
-            drawCircle(colour.copy(alpha = 0.95f), radius = 3.5.dp.toPx(), center = center)
+        screenPoints.forEachIndexed { index, (center, strength, colour) ->
+            drawCircle(colour.copy(alpha = 0.98f), radius = 4.dp.toPx(), center = center)
+            val labelPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.rgb(15, 23, 42)
+                textSize = 11.dp.toPx()
+                typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+                setShadowLayer(2f, 0f, 1f, android.graphics.Color.WHITE)
+            }
+            drawContext.canvas.nativeCanvas.drawText(
+                "${strength} dBm",
+                center.x + 7.dp.toPx(),
+                center.y - 7.dp.toPx(),
+                labelPaint
+            )
             if (index == 0 || index == screenPoints.lastIndex) {
-                drawCircle(Color.White, radius = 6.dp.toPx(), center = center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
+                drawCircle(Color.White, radius = 7.dp.toPx(), center = center, style = Stroke(width = 1.5.dp.toPx()))
+            }
+        }
+
+        // The latest saved point is the user's current map position. The compass arrow
+        // points in the direction the phone is facing (not the direction of travel).
+        screenPoints.lastOrNull()?.first?.let { current ->
+            drawCircle(Color(0xFF2563EB), radius = 11.dp.toPx(), center = current)
+            drawCircle(Color.White, radius = 11.dp.toPx(), center = current, style = Stroke(width = 2.dp.toPx()))
+            headingDegrees?.let { heading ->
+                rotate(heading, pivot = current) {
+                    val arrow = Path().apply {
+                        moveTo(current.x, current.y - 25.dp.toPx())
+                        lineTo(current.x - 9.dp.toPx(), current.y - 7.dp.toPx())
+                        lineTo(current.x + 9.dp.toPx(), current.y - 7.dp.toPx())
+                        close()
+                    }
+                    drawPath(arrow, Color(0xFF1D4ED8))
+                    drawCircle(Color.White, radius = 2.5.dp.toPx(), center = current)
+                }
             }
         }
     }
