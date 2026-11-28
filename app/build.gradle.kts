@@ -10,8 +10,8 @@ android {
         applicationId = "com.kaizhe123.wifimap"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.5.0"
         val buildNumber = System.getenv("SIGNAL_MAP_BUILD_NUMBER") ?: "0"
         buildConfigField("long", "BUILD_RUN_NUMBER", "${buildNumber}L")
     }
