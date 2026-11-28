@@ -6,13 +6,24 @@ plugins {
 android {
     namespace = "com.kaizhe123.wifimap"
     compileSdk = 35
+    val baseVersion = "0.6.0"
+    val buildNumber = System.getenv("SIGNAL_MAP_BUILD_NUMBER") ?: "0"
+    val stableKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+    if (!stableKeystorePath.isNullOrBlank()) {
+        signingConfigs.create("stable") {
+            storeFile = file(stableKeystorePath)
+            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+            keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+        }
+        buildTypes.getByName("debug").signingConfig = signingConfigs.getByName("stable")
+    }
     defaultConfig {
         applicationId = "com.kaizhe123.wifimap"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.6.0"
-        val buildNumber = System.getenv("SIGNAL_MAP_BUILD_NUMBER") ?: "0"
+        versionCode = 600000 + buildNumber.toInt()
+        versionName = "$baseVersion.$buildNumber"
         buildConfigField("long", "BUILD_RUN_NUMBER", "${buildNumber}L")
     }
     buildFeatures {
