@@ -10,13 +10,14 @@ Native Android app for collecting GPS-tagged WiFi and mobile-network signal meas
 - Start/stop a walking survey. While active and the app remains open, it captures a point at the selected 3, 5, or 10 second interval (default 5 seconds).
 - Custom Android launcher icon: white Wi-Fi symbol on a solid black background.
 - In-app settings for English or Simplified Chinese, White/Black/Ocean appearance themes, and survey sampling interval. Preferences are saved locally on the phone.
-- Route-based GPS signal heatmap: connects recorded walking samples into a path and blends translucent green/yellow/orange/red signal-strength zones around each reading. The route is scaled to preserve approximate real-world proportions; no floor plan is required.
+- GPS-style walking view: shows the recorded route, highlights the latest saved position with a blue phone-direction arrow, and reads the phone's compass heading when the device has a rotation sensor.
+- Each signal point is labelled with its measured strength in dBm; the matching heatmap colour is shown around the point. The map displays up to the latest 80 signal points to keep the route readable.
 - GPS coordinates and reported location accuracy.
 - Connected WiFi RSSI (dBm) and link speed. The app does not save WiFi name, BSSID, or password, and does not scan nearby access points.
 - Optional cellular signal reading (dBm) and radio technology label on Android 10 and newer.
 - Survey points saved in a local SQLite database on the phone. No account or backend is used for survey data.
 
-The map is a relative GPS walking-route view, not a street/building map. It draws the recorded path and a soft heatmap around samples with a WiFi or cellular signal reading. No floor plan, camera, map imagery, or maps API key is required. Signal colour thresholds are approximate and are intended for comparing readings within a survey, not as a universal coverage guarantee.
+The map is a GPS-based walking view, not a street/building map. It draws the recorded path and a soft heatmap around samples with a WiFi or cellular signal reading. The blue arrow marks the latest saved GPS point and points toward the direction the phone is facing, based on its compass sensor; it is not a prediction of walking direction. Point labels show the selected signal reading in dBm. No floor plan, camera, map imagery, or maps API key is required. Signal colour thresholds are approximate and are intended for comparing readings within a survey, not as a universal coverage guarantee.
 
 **Privacy:** the app does not collect or save an IP address, WiFi name, BSSID, or password. GPS and signal samples are saved locally on the device and are not uploaded. Location sampling runs only while the user has started a survey and the app is open; stop the survey to end sampling.
 
@@ -53,7 +54,7 @@ Run `gradle assembleDebug` from the repository root, or open the project in Andr
 
 ## Status
 
-Implemented: local GPS/signal capture, optional cellular reading, configurable walking survey sampling, route-based GPS signal heatmap, English/Simplified Chinese settings, selectable appearance themes, local SQLite history, and GitHub Actions debug APK builds.
+Implemented: local GPS/signal capture, optional cellular reading, configurable walking survey sampling, GPS-style route view with compass heading and per-point dBm labels, English/Simplified Chinese settings, selectable appearance themes, local SQLite history, and GitHub Actions debug APK builds.
 
 Still to build: a real street/building basemap, interpolated heatmap surfaces, CSV export, and further device testing.
 
