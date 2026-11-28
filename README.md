@@ -25,14 +25,13 @@ Cellular readings can be unavailable on some devices, SIMs, or network states. D
 
 ## Get a test APK
 
-Every push to `main` triggers the **Android debug APK** workflow.
+Every push to `main` builds the APK and automatically publishes a GitHub Release with a versioned APK asset and SHA-256 checksum. The Actions artifact is also kept for 14 days as a backup.
 
-1. Open the [Actions page](https://github.com/Kaizhe123/Wifimap/actions).
-2. Open the latest successful **Android debug APK** run.
-3. Under **Artifacts**, download `signal-map-debug-apk`.
-4. Extract the ZIP and install `app-debug.apk` on your Android phone.
+1. Open [Releases](https://github.com/Kaizhe123/Wifimap/releases).
+2. Open the latest WiFiMap release.
+3. Download the versioned `.apk` asset and install it on your Android phone.
 
-This is a debug-signed test build, not a public release. Android may ask to allow installation from the app used to open the APK.
+The Actions artifact is retained as a backup download for 14 days.
 
 ## In-app updates
 
@@ -40,9 +39,9 @@ This is a debug-signed test build, not a public release. Android may ask to allo
 
 WiFiMap checks GitHub Releases and can download a newer APK directly inside the app, show download progress, and hand the APK to Android Package Installer. Android still requires the user to approve installation; WiFiMap cannot silently install itself on a normal, non-rooted phone. The app requests permission to install packages from WiFiMap and uses Android FileProvider to share the downloaded APK securely. The download is stored temporarily in the app cache.
 
-The direct in-app installer currently applies to **public GitHub Releases with an APK asset**. GitHub Actions debug artifacts are ZIP files, so those test builds still open the Actions page for manual download and extraction. Actions artifacts expire after 14 days.
+Every successful workflow build now publishes a public GitHub Release with a direct APK asset. WiFiMap can download that APK inside the app, show progress, and open Android Package Installer. It no longer needs to send you to the Actions page for normal updates. The SHA-256 checksum is attached to the release for independent verification.
 
-For seamless in-place updates, every published APK must be signed with the same signing certificate. The current CI debug signing may not be stable across separate GitHub runners; if Android reports a signature conflict, do not uninstall immediately if you need to preserve survey history. Configure a stable signing key through protected GitHub Actions secrets before relying on in-place release updates. Never commit signing keys or passwords to the repository.
+**Important: stable signing is required for seamless updates.** Add these four repository Actions secrets once: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. They must all refer to the same keystore for every build. Without them, GitHub Actions falls back to its temporary debug key; Android may reject an update because the signature differs. Never commit the keystore or its passwords to the repository.
 
 ## Build locally
 
@@ -54,7 +53,7 @@ Run `gradle assembleDebug` from the repository root, or open the project in Andr
 
 ## Status
 
-Implemented: local GPS/signal capture, optional cellular reading, configurable walking survey sampling, GPS-style route view with compass heading and per-point dBm labels, English/Simplified Chinese settings, selectable appearance themes, local SQLite history, and GitHub Actions debug APK builds.
+Implemented: local GPS/signal capture, optional cellular reading, configurable walking survey sampling, GPS-style route view with compass heading and per-point dBm labels, English/Simplified Chinese settings, selectable appearance themes, local SQLite history, and automatic versioned GitHub Releases with direct APK assets.
 
 Still to build: a real street/building basemap, interpolated heatmap surfaces, CSV export, and further device testing.
 
