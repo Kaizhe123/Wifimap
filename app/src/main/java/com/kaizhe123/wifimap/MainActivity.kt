@@ -101,6 +101,8 @@ class MainActivity : ComponentActivity() {
                 var update by remember { mutableStateOf<AppUpdate?>(null) }
                 var checkingUpdates by remember { mutableStateOf(true) }
                 var updateStatus by remember { mutableStateOf("Checking for updates…") }
+                var updateDownloading by remember { mutableStateOf(false) }
+                var updateProgress by remember { mutableIntStateOf(0) }
 
                 val permissionLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.RequestMultiplePermissions()
@@ -307,6 +309,34 @@ class MainActivity : ComponentActivity() {
                                 Text("Version ${BuildConfig.VERSION_NAME}")
                                 Text(updateStatus)
                                 if (checkingUpdates) LinearProgressIndicator(Modifier.fillMaxWidth())
+                                if (updateDownloading) {
+                                    LinearProgressIndicator(progress = { updateProgress / 100f }, modifier = Modifier.fillMaxWidth())
+                                    Text("$updateProgress%")
+                                }
+                                update?.let { available ->
+                                    Text(if (available.directApk) "Version ${available.version} is ready to download in WiFiMap." else "A test build is available. Test builds still need the GitHub artifact ZIP.")
+                                    Button(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        enabled = !updateDownloading,
+                                        onClick = {
+                                            if (available.directApk) {
+                                                scope.launch {
+                                                    updateDownloading = true
+                                                    updateProgress = 0
+                                                    updateStatus = "Downloading update…"
+                                                    runCatching {
+                                                        UpdateInstaller.downloadAndPrompt(context, available.apkUrl) { updateProgress = it }
+                                                    }.onFailure { error ->
+                                                        updateStatus = error.message ?: "Could not install update."
+                                                        updateDownloading = false
+                                                    }
+                                                }
+                                            } else {
+                                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(available.apkUrl)))
+                                            }
+                                        }
+                                    ) { Text(if (available.directApk) "Download & install" else "Open test build") }
+                                }
                                 OutlinedButton(
                                     onClick = { scope.launch { checkForUpdates() } },
                                     enabled = !checkingUpdates
@@ -349,19 +379,44 @@ class MainActivity : ComponentActivity() {
 
                 update?.let { available ->
                     AlertDialog(
-                        onDismissRequest = { if (!available.mandatory) update = null },
+                        onDismissRequest = { if (!available.mandatory && !updateDownloading) update = null },
                         title = { Text(if (chinese) "发现新版本" else "Update available") },
                         text = {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("WiFiMap ${available.version} is available.")
                                 Text(available.notes)
-                                if (available.mandatory) Text("This update is marked mandatory.")
+                                if (available.directApk) {
+                                    Text(if (chinese) "更新将直接下载到应用内，然后由 Android 确认安装。" else "The APK downloads inside WiFiMap. Android will then ask you to approve installation.")
+                                    if (updateDownloading) {
+                                        LinearProgressIndicator(progress = { updateProgress / 100f }, modifier = Modifier.fillMaxWidth())
+                                        Text("$updateProgress%")
+                                    }
+                                } else {
+                                    Text(if (chinese) "这是测试版构建，需要从 GitHub 下载构建压缩包。" else "This is a test build. Download its GitHub Actions ZIP artifact manually.")
+                                }
                             }
                         },
                         confirmButton = {
-                            TextButton(onClick = {
-                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(available.apkUrl)))
-                            }) { Text(if (chinese) "下载更新" else "Download update") }
+                            TextButton(
+                                enabled = !updateDownloading,
+                                onClick = {
+                                    if (available.directApk) {
+                                        scope.launch {
+                                            updateDownloading = true
+                                            updateProgress = 0
+                                            updateStatus = "Downloading update…"
+                                            runCatching {
+                                                UpdateInstaller.downloadAndPrompt(context, available.apkUrl) { updateProgress = it }
+                                            }.onFailure { error ->
+                                                updateStatus = error.message ?: "Could not install update."
+                                                updateDownloading = false
+                                            }
+                                        }
+                                    } else {
+                                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(available.apkUrl)))
+                                    }
+                                }
+                            ) { Text(if (chinese) "下载并安装" else if (available.directApk) "Download & install" else "Open test build") }
                         },
                         dismissButton = {
                             if (!available.mandatory) {
