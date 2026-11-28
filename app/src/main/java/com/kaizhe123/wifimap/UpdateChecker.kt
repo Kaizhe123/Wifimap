@@ -12,9 +12,7 @@ object UpdateChecker {
     private const val WORKFLOW_RUNS_API = "$API_ROOT/actions/workflows/android.yml/runs?branch=main&status=success&per_page=1"
 
     fun check(currentVersion: String, currentBuildNumber: Long): AppUpdate? {
-        val releaseUpdate = runCatching { checkRelease(currentVersion) }.getOrNull()
-        if (releaseUpdate != null) return releaseUpdate
-        return runCatching { checkLatestActionsBuild(currentBuildNumber) }.getOrNull()
+        return runCatching { checkRelease(currentVersion) }.getOrNull()
     }
 
     private fun checkRelease(currentVersion: String): AppUpdate? {
