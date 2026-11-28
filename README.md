@@ -62,3 +62,6 @@ Still to build: a real street/building basemap, interpolated heatmap surfaces, C
 - [GitHub Actions builds](https://github.com/Kaizhe123/Wifimap/actions)
 - [Latest public download](https://github.com/Kaizhe123/Wifimap/releases/latest)
 - [Source code](https://github.com/Kaizhe123/Wifimap)
+
+
+The Android debug APK is built automatically on every push to `main`. Check the repository's **Actions** tab for the latest successful `signal-map-debug-apk` artifact.
