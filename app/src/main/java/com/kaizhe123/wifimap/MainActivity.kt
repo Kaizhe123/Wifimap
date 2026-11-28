@@ -41,6 +41,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
@@ -243,7 +246,7 @@ class MainActivity : ComponentActivity() {
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(if (chinese) "俯视信号图" else "Top-down signal map", style = MaterialTheme.typography.titleLarge)
-                                Text(if (chinese) "每个点代表已保存的 GPS 读数，颜色表示信号强度。" else "Each dot is a saved GPS sample. Colours show signal strength.")
+                                Text(if (chinese) "显示你的 GPS 行走路线，并用渐变颜色显示沿途信号强度。" else "Your GPS walking route with a soft signal-strength heatmap along the path.")
                                 SignalMapCanvas(samples = samples)
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     LegendDot(Color(0xFF16A34A), if (chinese) "强" else "Strong")
@@ -252,7 +255,7 @@ class MainActivity : ComponentActivity() {
                                     LegendDot(Color(0xFFDC2626), if (chinese) "很弱" else "Very weak")
                                 }
                                 Text(
-                                    "This is a relative plot of your recorded path, not a street/building map. No camera, floor-plan upload, or IP address is used.",
+                                    "Route-based heatmap, not a street/building map. No floor plan, camera, or IP address is used.",
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
@@ -380,7 +383,7 @@ private fun SignalMapCanvas(samples: List<SignalSample>) {
             .height(260.dp)
             .background(Color(0xFFF1F5F9))
     ) {
-        val points = samples.take(200).mapNotNull { sample ->
+        val points = samples.takeLast(300).mapNotNull { sample ->
             val strength = sample.wifiRssiDbm ?: sample.cellularDbm ?: return@mapNotNull null
             Triple(sample, strength, signalColour(strength))
         }
@@ -392,21 +395,71 @@ private fun SignalMapCanvas(samples: List<SignalSample>) {
         }
         if (points.isEmpty()) return@Canvas
 
-        val minLat = points.minOf { it.first.latitude }
-        val maxLat = points.maxOf { it.first.latitude }
-        val minLon = points.minOf { it.first.longitude }
-        val maxLon = points.maxOf { it.first.longitude }
-        val latRange = (maxLat - minLat).coerceAtLeast(0.00005)
-        val lonRange = (maxLon - minLon).coerceAtLeast(0.00005)
-        val pad = 24.dp.toPx()
+        // Convert GPS coordinates to local metres so the route keeps its real-world proportions.
+        val meanLatitude = points.map { it.first.latitude }.average()
+        val metresPerDegreeLongitude = 111_320.0 * kotlin.math.cos(Math.toRadians(meanLatitude))
+        val projected = points.map { (sample, strength, colour) ->
+            Triple(
+                Offset(
+                    (sample.longitude * metresPerDegreeLongitude).toFloat(),
+                    (sample.latitude * 111_320.0).toFloat()
+                ),
+                strength,
+                colour
+            )
+        }
+        val minX = projected.minOf { it.first.x }
+        val maxX = projected.maxOf { it.first.x }
+        val minY = projected.minOf { it.first.y }
+        val maxY = projected.maxOf { it.first.y }
+        val rangeX = (maxX - minX).coerceAtLeast(2f)
+        val rangeY = (maxY - minY).coerceAtLeast(2f)
+        val pad = 38.dp.toPx()
         val usableW = (size.width - pad * 2).coerceAtLeast(1f)
         val usableH = (size.height - pad * 2).coerceAtLeast(1f)
+        val scale = minOf(usableW / rangeX, usableH / rangeY)
+        val offsetX = (size.width - rangeX * scale) / 2f
+        val offsetY = (size.height - rangeY * scale) / 2f
+        val screenPoints = projected.map { (point, strength, colour) ->
+            Triple(
+                Offset(offsetX + (point.x - minX) * scale, size.height - offsetY - (point.y - minY) * scale),
+                strength,
+                colour
+            )
+        }
 
-        points.asReversed().forEach { (sample, _, colour) ->
-            val x = pad + ((sample.longitude - minLon) / lonRange).toFloat() * usableW
-            val y = pad + ((maxLat - sample.latitude) / latRange).toFloat() * usableH
-            drawCircle(colour.copy(alpha = 0.22f), radius = 15.dp.toPx(), center = Offset(x, y))
-            drawCircle(colour, radius = 6.dp.toPx(), center = Offset(x, y))
+        // Draw the walked route first, then blend signal readings around each sample.
+        if (screenPoints.size > 1) {
+            val route = Path().apply {
+                moveTo(screenPoints.first().first.x, screenPoints.first().first.y)
+                screenPoints.drop(1).forEach { lineTo(it.first.x, it.first.y) }
+            }
+            drawPath(route, Color(0xFF334155).copy(alpha = 0.55f), style = Stroke(width = 3.dp.toPx()))
+        }
+
+        val heatRadius = 38.dp.toPx()
+        screenPoints.forEach { (center, _, colour) ->
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        colour.copy(alpha = 0.58f),
+                        colour.copy(alpha = 0.32f),
+                        colour.copy(alpha = 0.10f),
+                        Color.Transparent
+                    ),
+                    center = center,
+                    radius = heatRadius
+                ),
+                radius = heatRadius,
+                center = center
+            )
+        }
+
+        screenPoints.forEachIndexed { index, (center, _, colour) ->
+            drawCircle(colour.copy(alpha = 0.95f), radius = 3.5.dp.toPx(), center = center)
+            if (index == 0 || index == screenPoints.lastIndex) {
+                drawCircle(Color.White, radius = 6.dp.toPx(), center = center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
+            }
         }
     }
 }
