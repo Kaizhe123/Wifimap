@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
@@ -57,8 +59,19 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            MaterialTheme {
-                val context = LocalContext.current
+            val context = LocalContext.current
+            val prefs = remember { context.getSharedPreferences("signal_map_settings", android.content.Context.MODE_PRIVATE) }
+            var language by remember { mutableStateOf(prefs.getString("language", "en") ?: "en") }
+            var appTheme by remember { mutableStateOf(prefs.getString("theme", "white") ?: "white") }
+            var sampleInterval by remember { mutableIntStateOf(prefs.getInt("sample_interval", 5)) }
+            var settingsOpen by remember { mutableStateOf(false) }
+            val chinese = language == "zh"
+            val palette = when (appTheme) {
+                "black" -> darkColorScheme()
+                "ocean" -> lightColorScheme(primary = Color(0xFF0E7490), secondary = Color(0xFF0F766E), background = Color(0xFFEFF8FB), surface = Color(0xFFF7FCFE))
+                else -> lightColorScheme()
+            }
+            MaterialTheme(colorScheme = palette) {
                 val scope = rememberCoroutineScope()
                 val repository = remember { SurveyRepository(context) }
 
@@ -135,7 +148,7 @@ class MainActivity : ComponentActivity() {
                             } finally {
                                 captureBusy = false
                             }
-                            if (recording) delay(5_000)
+                            if (recording) delay(sampleInterval * 1_000L)
                         }
                     }
                 }
@@ -148,22 +161,18 @@ class MainActivity : ComponentActivity() {
                             .padding(horizontal = 20.dp, vertical = 18.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Text(
-                            "Signal Map",
-                            style = MaterialTheme.typography.headlineLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            "Walk around and build a top-down signal map from GPS-tagged readings.",
-                            style = MaterialTheme.typography.bodyLarge
-                        )
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Signal Map", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                            TextButton(onClick = { settingsOpen = true }) { Text(if (chinese) "⚙ 设置" else "⚙ Settings") }
+                        }
+                        Text(if (chinese) "四处走动，使用 GPS 定位的信号读数建立俯视信号图。" else "Walk around and build a top-down signal map from GPS-tagged readings.", style = MaterialTheme.typography.bodyLarge)
 
                         Card(Modifier.fillMaxWidth()) {
                             Column(
                                 Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Text("Survey capture", style = MaterialTheme.typography.titleLarge)
+                                Text(if (chinese) "调查记录" else "Survey capture", style = MaterialTheme.typography.titleLarge)
                                 Text(
                                     if (hasFineLocation) {
                                         "Precise location permission is enabled."
@@ -190,7 +199,7 @@ class MainActivity : ComponentActivity() {
                                             surveyStatus = "Starting survey and getting the first GPS fix…"
                                         }
                                     }
-                                ) { Text("Start survey") }
+                                ) { Text(if (chinese) "开始调查" else "Start survey") }
 
                                 OutlinedButton(
                                     modifier = Modifier.fillMaxWidth(),
@@ -199,7 +208,7 @@ class MainActivity : ComponentActivity() {
                                         recording = false
                                         surveyStatus = "Survey stopped. Your points are saved on this phone."
                                     }
-                                ) { Text("Stop survey") }
+                                ) { Text(if (chinese) "停止调查" else "Stop survey") }
 
                                 if (recording || captureBusy) {
                                     LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -218,7 +227,7 @@ class MainActivity : ComponentActivity() {
                                             )
                                         }
                                     ) {
-                                        Text("Enable mobile signal reading")
+                                        Text(if (chinese) "启用移动网络信号读取" else "Enable mobile signal reading")
                                     }
                                     Text(
                                         "Mobile reading is optional. GPS mapping works without it.",
@@ -233,14 +242,14 @@ class MainActivity : ComponentActivity() {
                                 Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("Top-down signal map", style = MaterialTheme.typography.titleLarge)
-                                Text("Each dot is a saved GPS sample. Colours show signal strength.")
+                                Text(if (chinese) "俯视信号图" else "Top-down signal map", style = MaterialTheme.typography.titleLarge)
+                                Text(if (chinese) "每个点代表已保存的 GPS 读数，颜色表示信号强度。" else "Each dot is a saved GPS sample. Colours show signal strength.")
                                 SignalMapCanvas(samples = samples)
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    LegendDot(Color(0xFF16A34A), "Strong")
-                                    LegendDot(Color(0xFFEAB308), "Medium")
-                                    LegendDot(Color(0xFFEA580C), "Weak")
-                                    LegendDot(Color(0xFFDC2626), "Very weak")
+                                    LegendDot(Color(0xFF16A34A), if (chinese) "强" else "Strong")
+                                    LegendDot(Color(0xFFEAB308), if (chinese) "中" else "Medium")
+                                    LegendDot(Color(0xFFEA580C), if (chinese) "弱" else "Weak")
+                                    LegendDot(Color(0xFFDC2626), if (chinese) "很弱" else "Very weak")
                                 }
                                 Text(
                                     "This is a relative plot of your recorded path, not a street/building map. No camera, floor-plan upload, or IP address is used.",
@@ -254,7 +263,7 @@ class MainActivity : ComponentActivity() {
                                 Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("What is collected", style = MaterialTheme.typography.titleMedium)
+                                Text(if (chinese) "收集的数据" else "What is collected", style = MaterialTheme.typography.titleMedium)
                                 Text("• GPS coordinates and location accuracy")
                                 Text("• Connected WiFi signal in dBm and link speed")
                                 Text("• Available cellular signal in dBm and radio type")
@@ -270,7 +279,7 @@ class MainActivity : ComponentActivity() {
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Saved points", style = MaterialTheme.typography.titleLarge)
+                            Text(if (chinese) "已保存的点" else "Saved points", style = MaterialTheme.typography.titleLarge)
                             Text("${samples.size}", style = MaterialTheme.typography.titleMedium)
                         }
 
@@ -291,24 +300,54 @@ class MainActivity : ComponentActivity() {
                                 Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("App updates", style = MaterialTheme.typography.titleMedium)
+                                Text(if (chinese) "应用更新" else "App updates", style = MaterialTheme.typography.titleMedium)
                                 Text("Version ${BuildConfig.VERSION_NAME}")
                                 Text(updateStatus)
                                 if (checkingUpdates) LinearProgressIndicator(Modifier.fillMaxWidth())
                                 OutlinedButton(
                                     onClick = { scope.launch { checkForUpdates() } },
                                     enabled = !checkingUpdates
-                                ) { Text("Check for updates") }
+                                ) { Text(if (chinese) "检查更新" else "Check for updates") }
                             }
                         }
                         Spacer(Modifier.height(12.dp))
                     }
                 }
 
+                if (settingsOpen) {
+                    AlertDialog(
+                        onDismissRequest = { settingsOpen = false },
+                        title = { Text(if (chinese) "设置" else "Settings") },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text("Language / 语言", fontWeight = FontWeight.SemiBold)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(onClick = { language = "en"; prefs.edit().putString("language", "en").apply() }) { Text((if (language == "en") "✓ " else "") + "English") }
+                                    OutlinedButton(onClick = { language = "zh"; prefs.edit().putString("language", "zh").apply() }) { Text((if (language == "zh") "✓ " else "") + "简体中文") }
+                                }
+                                Text(if (chinese) "背景颜色" else "Background colour", fontWeight = FontWeight.SemiBold)
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    listOf("white" to (if (chinese) "白色" else "White"), "black" to (if (chinese) "黑色" else "Black"), "ocean" to (if (chinese) "海洋蓝" else "Ocean blue")).forEach { (key, label) ->
+                                        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { appTheme = key; prefs.edit().putString("theme", key).apply() }) { Text((if (appTheme == key) "✓ " else "") + label) }
+                                    }
+                                }
+                                Text(if (chinese) "自动记录间隔" else "Survey sampling interval", fontWeight = FontWeight.SemiBold)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf(3, 5, 10).forEach { seconds ->
+                                        OutlinedButton(onClick = { sampleInterval = seconds; prefs.edit().putInt("sample_interval", seconds).apply() }) { Text((if (sampleInterval == seconds) "✓ " else "") + "${seconds}s") }
+                                    }
+                                }
+                                Text(if (chinese) "设置保存在此手机。更改间隔会影响之后的调查。" else "Settings are saved on this phone. Changing the interval affects future surveys.", style = MaterialTheme.typography.bodySmall)
+                            }
+                        },
+                        confirmButton = { TextButton(onClick = { settingsOpen = false }) { Text(if (chinese) "完成" else "Done") } }
+                    )
+                }
+
                 update?.let { available ->
                     AlertDialog(
                         onDismissRequest = { if (!available.mandatory) update = null },
-                        title = { Text("Update available") },
+                        title = { Text(if (chinese) "发现新版本" else "Update available") },
                         text = {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("Signal Map ${available.version} is available.")
@@ -319,11 +358,11 @@ class MainActivity : ComponentActivity() {
                         confirmButton = {
                             TextButton(onClick = {
                                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(available.apkUrl)))
-                            }) { Text("Download update") }
+                            }) { Text(if (chinese) "下载更新" else "Download update") }
                         },
                         dismissButton = {
                             if (!available.mandatory) {
-                                TextButton(onClick = { update = null }) { Text("Later") }
+                                TextButton(onClick = { update = null }) { Text(if (chinese) "稍后" else "Later") }
                             }
                         }
                     )
