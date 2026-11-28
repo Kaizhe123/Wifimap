@@ -33,11 +33,15 @@ Every push to `main` triggers the **Android debug APK** workflow.
 
 This is a debug-signed test build, not a public release. Android may ask to allow installation from the app used to open the APK.
 
-## Public releases and in-app updates
+## In-app updates
 
 [Download the latest public APK](https://github.com/Kaizhe123/Wifimap/releases/latest)
 
-The in-app checker now checks both newer tagged GitHub Releases (when an APK is attached) and the latest successful GitHub Actions build. For an Actions build, tap **Download update**, download the `signal-map-debug-apk` artifact from the build page, extract the ZIP, and install `app-debug.apk`. Actions artifacts expire after 14 days. Android will ask you to approve installation; the app does not silently install updates. Keep signing keys and passwords private; never commit them to this repository.
+WiFiMap checks GitHub Releases and can download a newer APK directly inside the app, show download progress, and hand the APK to Android Package Installer. Android still requires the user to approve installation; WiFiMap cannot silently install itself on a normal, non-rooted phone. The app requests permission to install packages from WiFiMap and uses Android FileProvider to share the downloaded APK securely. The download is stored temporarily in the app cache.
+
+The direct in-app installer currently applies to **public GitHub Releases with an APK asset**. GitHub Actions debug artifacts are ZIP files, so those test builds still open the Actions page for manual download and extraction. Actions artifacts expire after 14 days.
+
+For seamless in-place updates, every published APK must be signed with the same signing certificate. The current CI debug signing may not be stable across separate GitHub runners; if Android reports a signature conflict, do not uninstall immediately if you need to preserve survey history. Configure a stable signing key through protected GitHub Actions secrets before relying on in-place release updates. Never commit signing keys or passwords to the repository.
 
 ## Build locally
 
