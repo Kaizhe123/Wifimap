@@ -4,7 +4,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-data class AppUpdate(val version: String, val notes: String, val apkUrl: String, val mandatory: Boolean)
+data class AppUpdate(val version: String, val notes: String, val apkUrl: String, val mandatory: Boolean, val directApk: Boolean)
 
 object UpdateChecker {
     private const val API_ROOT = "https://api.github.com/repos/Kaizhe123/Wifimap"
@@ -33,7 +33,7 @@ object UpdateChecker {
         }
         val safeUrl = apkUrl?.takeIf { it.startsWith("https://github.com/") } ?: return null
         val notes = release.optString("body").ifBlank { "Bug fixes and improvements." }
-        return AppUpdate(latest, notes, safeUrl, notes.contains("[mandatory]", ignoreCase = true))
+        return AppUpdate(latest, notes, safeUrl, notes.contains("[mandatory]", ignoreCase = true), true)
     }
 
     private fun checkLatestActionsBuild(currentBuildNumber: Long): AppUpdate? {
@@ -55,7 +55,7 @@ object UpdateChecker {
 
         val shortSha = run.optString("head_sha").take(7)
         val notes = "A newer test APK was built by GitHub Actions. Open the build page, download the signal-map-debug-apk artifact, extract the ZIP, and install app-debug.apk."
-        return AppUpdate("Test build #$latestBuildNumber ($shortSha)", notes, runUrl, false)
+        return AppUpdate("Test build #$latestBuildNumber ($shortSha)", notes, runUrl, false, false)
     }
 
     private fun getJson(url: String): JSONObject {
