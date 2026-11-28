@@ -13,7 +13,6 @@ import android.telephony.TelephonyManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import java.util.concurrent.CancellationException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -65,7 +64,7 @@ class SurveyRepository(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             val recent = providers.mapNotNull { provider ->
                 runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
-            }.filter { System.currentTimeMillis() - it.time in 0..120_000 }
+            }.filter { System.currentTimeMillis() - it.time in 0L..120_000L }
                 .maxByOrNull { it.time }
 
             return recent ?: throw IllegalStateException(
