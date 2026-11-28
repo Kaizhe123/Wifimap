@@ -105,7 +105,7 @@ class MainActivity : ComponentActivity() {
                 suspend fun checkForUpdates() {
                     checkingUpdates = true
                     val result = withContext(Dispatchers.IO) {
-                        runCatching { UpdateChecker.check(BuildConfig.VERSION_NAME) }.getOrNull()
+                        runCatching { UpdateChecker.check(BuildConfig.VERSION_NAME, BuildConfig.BUILD_RUN_NUMBER) }.getOrNull()
                     }
                     update = result
                     checkingUpdates = false
