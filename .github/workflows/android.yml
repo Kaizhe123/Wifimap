@@ -7,11 +7,14 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build:
     name: Build installable debug APK
     runs-on: ubuntu-latest
+    env:
+      SIGNAL_MAP_BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - name: Check out source
         uses: actions/checkout@v4
