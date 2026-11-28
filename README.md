@@ -35,7 +35,7 @@ This is a debug-signed test build, not a public release. Android may ask to allo
 
 [Download the latest public APK](https://github.com/Kaizhe123/Wifimap/releases/latest)
 
-A public download becomes usable after a signed APK is uploaded to a GitHub Release. Keep the signing key and passwords private; never commit them to this repository.
+The in-app checker now checks both newer tagged GitHub Releases (when an APK is attached) and the latest successful GitHub Actions build. For an Actions build, tap **Download update**, download the `signal-map-debug-apk` artifact from the build page, extract the ZIP, and install `app-debug.apk`. Actions artifacts expire after 14 days. Android will ask you to approve installation; the app does not silently install updates. Keep signing keys and passwords private; never commit them to this repository.
 
 ## Build locally
 
