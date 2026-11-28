@@ -162,7 +162,7 @@ class MainActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Signal Map", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                            Text("WiFiMap", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
                             TextButton(onClick = { settingsOpen = true }) { Text(if (chinese) "⚙ 设置" else "⚙ Settings") }
                         }
                         Text(if (chinese) "四处走动，使用 GPS 定位的信号读数建立俯视信号图。" else "Walk around and build a top-down signal map from GPS-tagged readings.", style = MaterialTheme.typography.bodyLarge)
@@ -215,7 +215,7 @@ class MainActivity : ComponentActivity() {
                                 }
                                 Text(surveyStatus, style = MaterialTheme.typography.bodyMedium)
                                 Text(
-                                    "Automatic sampling is about every 5 seconds while this screen is open. Keep Signal Map open as you walk.",
+                                    "Automatic sampling is about every 5 seconds while this screen is open. Keep WiFiMap open as you walk.",
                                     style = MaterialTheme.typography.bodySmall
                                 )
 
@@ -350,7 +350,7 @@ class MainActivity : ComponentActivity() {
                         title = { Text(if (chinese) "发现新版本" else "Update available") },
                         text = {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("Signal Map ${available.version} is available.")
+                                Text("WiFiMap ${available.version} is available.")
                                 Text(available.notes)
                                 if (available.mandatory) Text("This update is marked mandatory.")
                             }
