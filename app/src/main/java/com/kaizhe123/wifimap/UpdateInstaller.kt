@@ -39,7 +39,7 @@ object UpdateInstaller {
                         if (count < 0) break
                         output.write(buffer, 0, count)
                         copied += count
-                        if (total > 0) onProgress(((copied * 100) / total).toInt().coerceIn(0, 100))
+                        if (total > 0) withContext(Dispatchers.Main) { onProgress(((copied * 100) / total).toInt().coerceIn(0, 100)) }
                     }
                 }
             }
